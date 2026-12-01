@@ -43,6 +43,15 @@ def input_number(prompt):
 
         print("[오류] 0 이상의 숫자로 입력해주세요.")
 
+def mode_label():
+    """화면에 보여줄 모드 이름. (예: 운동 모드 / 표준 · 남 19-29세)"""
+
+    if current_mode == "표준":
+        age = config["lastAge"]
+        age_text = age if age.endswith("이상") else age + "세"
+        return f"표준 · {config['lastSex']} {age_text}"
+
+    return f"{current_mode} 모드"
 
 def show_main_menu():
     """메인 화면을 보여준다."""
@@ -50,12 +59,14 @@ def show_main_menu():
     clear_screen()
     today = date.today()
 
-    print()
-    print("┌── [ 영양 관리 프로그램 - " + current_mode + " 모드 ] ────────────────────┐")
-    print(
-        f"│  오늘 날짜: {today.year}년 {today.month:02d}월 {today.day:02d}일                             │"
-    )
-    print("└──────────────────────────────────────────────────────────┘")
+    width = 58
+    title = f"  [ 영양 관리 프로그램 - {mode_label()} ]"
+    day_text = f"  오늘 날짜: {today.year}년 {today.month:02d}월 {today.day:02d}일"
+
+    print("┌" + "─" * width + "┐")
+    print("│" + ljust_kr(title, width) + "│")
+    print("│" + ljust_kr(day_text, width) + "│")
+    print("└" + "─" * width + "┘")
     print()
     print("  1. 모드 설정")
     print("  2. 영양소 기록 저장")
@@ -66,7 +77,7 @@ def show_main_menu():
 
 
 def mode_setting():
-    """운동 / 다이어트 모드를 선택한다."""
+    """운동 / 다이어트 / 표준(성별 · 나이대) 모드를 선택한다."""
 
     global current_mode
     global config
@@ -76,9 +87,10 @@ def mode_setting():
     print("┌ 모드 설정 ────────────────┐")
     print("│  1. 운동                  │")
     print("│  2. 다이어트              │")
+    print("│  3. 표준 (성별 · 나이대)  │")
     print("└───────────────────────────┘")
 
-    choice = input("선택: ")
+    choice = input("선택: ").strip()
 
     if choice == "1":
         current_mode = "운동"
@@ -86,19 +98,68 @@ def mode_setting():
     elif choice == "2":
         current_mode = "다이어트"
 
+    elif choice == "3":
+
+        # ① 성별 선택
+        print()
+        print("┌ 성별 선택 ────────────────┐")
+        print("│  1. 남                    │")
+        print("│  2. 여                    │")
+        print("└───────────────────────────┘")
+
+        sex_choice = input("선택: ").strip()
+
+        if sex_choice == "1":
+            sex = "남"
+        elif sex_choice == "2":
+            sex = "여"
+        else:
+            print()
+            print("[오류] 1~2 중에서 선택해주세요.")
+            input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
+            return
+
+        # ② 나이대 선택 (config.json의 KDRI 표에 있는 순서대로)
+        ages = list(config["kdri"][sex].keys())
+
+        print()
+        print("┌ 나이대 선택 ──────────────┐")
+        for number, age in enumerate(ages, 1):
+            age_text = age if age.endswith("이상") else age + "세"
+            print("│" + ljust_kr(f"  {number}. {age_text}", 27) + "│")
+        print("└───────────────────────────┘")
+
+        age_choice = input("선택: ").strip()
+
+        if not age_choice.isdigit() or not 1 <= int(age_choice) <= len(ages):
+            print()
+            print(f"[오류] 1~{len(ages)} 중에서 선택해주세요.")
+            input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
+            return
+
+        current_mode = "표준"
+        config["lastSex"] = sex
+        config["lastAge"] = ages[int(age_choice) - 1]
+
     else:
         print()
-        print("[오류] 잘못된 선택입니다.")
+        print("[오류] 1~3 중에서 선택해주세요.")
         input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
         return
 
     config["lastMode"] = current_mode
     save_config(config)
 
+    # 설정된 목표량을 바로 보여준다
+    targets = get_target_nutrients(config, current_mode)
+
     print()
     print("[안내] 모드 설정이 완료되었습니다. 메인 화면 상단에 즉시 반영됩니다.")
+    print(
+        f"       하루 목표: 탄수화물 {targets['carbs']}g / 단백질 {targets['protein']}g / "
+        f"지방 {targets['fat']}g / {targets['calories']}kcal"
+    )
     input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
-
 
 def meal_save():
     """영양소 기록을 저장한다."""
@@ -387,7 +448,7 @@ def daily_analysis():
     print()
     print("[ 모드별 기준 vs 사용자 섭취 영양 비교 분석 (하루 기준) ]")
     print(
-        f"(대상 기준: {current_mode} 모드 / "
+        f"(대상 기준: {mode_label()} / "
         f"{selected_date} 당일 누적 데이터 합산 기준)"
     )
     print()
@@ -451,7 +512,7 @@ def weekly_analysis():
     print()
     print("[ 모드별 기준 vs 사용자 섭취 영양 비교 분석 (일주일 기준) ]")
     print(
-        f"(대상 기준: {current_mode} 모드 / "
+        f"(대상 기준: {mode_label()} / "
         f"최근 1주일(7일) 누적 데이터 합산 기준)"
     )
     print()

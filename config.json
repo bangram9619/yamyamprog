@@ -1,5 +1,5 @@
 {
-    "lastMode": "운동",
+    "lastMode": "표준",
     "weight": 75,
     "dataDir": "./data",
     "kcalPerGram": {
@@ -17,6 +17,110 @@
             "carbs": 3,
             "protein": 1.8,
             "fat": 0.7
+        }
+    },
+    "lastSex": "남",
+    "lastAge": "19-29",
+    "kdri": {
+        "남": {
+            "9-11": {
+                "carbs": 288,
+                "protein": 50,
+                "fat": 50,
+                "calories": 2000
+            },
+            "12-14": {
+                "carbs": 359,
+                "protein": 60,
+                "fat": 63,
+                "calories": 2500
+            },
+            "15-18": {
+                "carbs": 388,
+                "protein": 65,
+                "fat": 68,
+                "calories": 2700
+            },
+            "19-29": {
+                "carbs": 374,
+                "protein": 65,
+                "fat": 65,
+                "calories": 2600
+            },
+            "30-49": {
+                "carbs": 359,
+                "protein": 65,
+                "fat": 63,
+                "calories": 2500
+            },
+            "50-64": {
+                "carbs": 316,
+                "protein": 60,
+                "fat": 55,
+                "calories": 2200
+            },
+            "65-74": {
+                "carbs": 288,
+                "protein": 60,
+                "fat": 50,
+                "calories": 2000
+            },
+            "75이상": {
+                "carbs": 273,
+                "protein": 60,
+                "fat": 48,
+                "calories": 1900
+            }
+        },
+        "여": {
+            "9-11": {
+                "carbs": 259,
+                "protein": 45,
+                "fat": 45,
+                "calories": 1800
+            },
+            "12-14": {
+                "carbs": 288,
+                "protein": 55,
+                "fat": 50,
+                "calories": 2000
+            },
+            "15-18": {
+                "carbs": 288,
+                "protein": 55,
+                "fat": 50,
+                "calories": 2000
+            },
+            "19-29": {
+                "carbs": 288,
+                "protein": 55,
+                "fat": 50,
+                "calories": 2000
+            },
+            "30-49": {
+                "carbs": 273,
+                "protein": 50,
+                "fat": 48,
+                "calories": 1900
+            },
+            "50-64": {
+                "carbs": 244,
+                "protein": 50,
+                "fat": 43,
+                "calories": 1700
+            },
+            "65-74": {
+                "carbs": 230,
+                "protein": 50,
+                "fat": 40,
+                "calories": 1600
+            },
+            "75이상": {
+                "carbs": 216,
+                "protein": 50,
+                "fat": 38,
+                "calories": 1500
+            }
         }
     }
 }

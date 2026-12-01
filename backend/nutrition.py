@@ -15,10 +15,10 @@ def round_half_up(value):
 
 
 def get_target_nutrients(config, current_mode):
-    """config.json의 체중과 모드별 기준값으로 추천 영양소를 계산한다.
+    """모드에 맞는 하루 추천 영양소를 계산한다.
 
-    탄수화물 / 단백질 / 지방 = 체중 x 체중 1kg당 g  (정수로 반올림)
-    칼로리 = 탄수화물 x 4 + 단백질 x 4 + 지방 x 9  (반올림 전 g으로 계산, 10kcal 단위 반올림)
+    운동 / 다이어트 : 체중 x 체중 1kg당 g  (칼로리는 탄x4 + 단x4 + 지x9, 10kcal 단위 반올림)
+    표준            : config.json의 KDRI 표에서 성별 · 나이대 값을 그대로 가져온다
     """
 
     global targetCarbs
@@ -26,29 +26,47 @@ def get_target_nutrients(config, current_mode):
     global targetFat
     global targetCalories
 
-    modes = config["modes"]
+    # 3. 표준 모드: 성별 · 나이대 기준표 조회
+    if current_mode == "표준":
+        sex = config["lastSex"]
+        age = config["lastAge"]
+        kdri = config["kdri"]
 
-    if current_mode not in modes:
-        return None
+        if sex not in kdri or age not in kdri[sex]:
+            return None
 
-    weight = config["weight"]
-    ratio = modes[current_mode]
-    kcal = config["kcalPerGram"]
+        base = kdri[sex][age]
 
-    carbs = weight * ratio["carbs"]
-    protein = weight * ratio["protein"]
-    fat = weight * ratio["fat"]
+        targetCarbs = base["carbs"]
+        targetProtein = base["protein"]
+        targetFat = base["fat"]
+        targetCalories = base["calories"]
 
-    calories = (
-        carbs * kcal["carbs"]
-        + protein * kcal["protein"]
-        + fat * kcal["fat"]
-    )
+    # 1. 운동 / 2. 다이어트 모드: 체중 기준 계산 (기존과 같음)
+    else:
+        modes = config["modes"]
 
-    targetCarbs = round_half_up(carbs)
-    targetProtein = round_half_up(protein)
-    targetFat = round_half_up(fat)
-    targetCalories = round_half_up(calories / 10) * 10
+        if current_mode not in modes:
+            return None
+
+        weight = config["weight"]
+        ratio = modes[current_mode]
+        kcal = config["kcalPerGram"]
+
+        carbs = weight * ratio["carbs"]
+        protein = weight * ratio["protein"]
+        fat = weight * ratio["fat"]
+
+        calories = (
+            carbs * kcal["carbs"]
+            + protein * kcal["protein"]
+            + fat * kcal["fat"]
+        )
+
+        targetCarbs = round_half_up(carbs)
+        targetProtein = round_half_up(protein)
+        targetFat = round_half_up(fat)
+        targetCalories = round_half_up(calories / 10) * 10
 
     return {
         "carbs": targetCarbs,
@@ -56,7 +74,6 @@ def get_target_nutrients(config, current_mode):
         "fat": targetFat,
         "calories": targetCalories
     }
-
 
 def classify_nutrient(intake, target):
     """섭취량을 추천량과 비교한다."""
