@@ -1,4 +1,5 @@
 import os
+import time
 
 from datetime import date
 
@@ -17,6 +18,7 @@ from frontend.display import (
     clear_screen,
     analyze_one_nutrient,
     ljust_kr,
+    display_width,
     rjust_kr,
     cut_kr,
 )
@@ -68,12 +70,80 @@ def show_main_menu():
     print("│" + ljust_kr(day_text, width) + "│")
     print("└" + "─" * width + "┘")
     print()
-    print("  1. 모드 설정")
-    print("  2. 영양소 기록 저장")
-    print("  3. 영양 기록 (조회 / 수정 / 삭제)")
-    print("  4. 영양 비교 분석")
-    print("  0. 프로그램 종료")
+
+
+YELLOW = "\033[93m"
+RESET = "\033[0m"
+
+
+def print_menu_box(title, items, selected=None):
+    """번호 메뉴 박스를 그린다. selected 번호는 노란색으로 표시한다."""
+
+    width = 27
+
+    print("┌ " + title + " " + "─" * (width - display_width(title) - 2) + "┐")
+
+    for number, item in enumerate(items, 1):
+        line = ljust_kr(f"  {number}. {item}", width)
+
+        if number == selected:
+            line = YELLOW + line + RESET
+
+        print("│" + line + "│")
+
+    print("└" + "─" * width + "┘")
+
+
+def show_history(history):
+    """지금까지 고른 메뉴들을 선택 표시와 함께 다시 그린다."""
+
+    clear_screen()
     print()
+
+    for title, items, selected in history:
+        print_menu_box(title, items, selected)
+        print(f"선택: {selected}")
+        print()
+
+
+def select_menu(title, options, prompt="선택: ", pause=False):
+    """번호 메뉴 박스를 보여주고 입력을 받는다.
+
+    올바른 번호를 고르면 그 자리에서 박스를 다시 그려 고른 줄을 노란색으로 바꾼다.
+    options: [("1", "운동"), ("2", "다이어트"), ("0", "돌아가기")] 처럼 (번호, 이름) 목록
+    """
+
+    width = max([27] + [display_width(f"  {key}. {label}") + 2 for key, label in options])
+
+    def draw(selected=None):
+        print("┌ " + title + " " + "─" * (width - display_width(title) - 2) + "┐")
+
+        for key, label in options:
+            line = ljust_kr(f"  {key}. {label}", width)
+
+            if key == selected:
+                line = YELLOW + line + RESET
+
+            print("│" + line + "│")
+
+        print("└" + "─" * width + "┘")
+
+    draw()
+    choice = input(prompt).strip()
+
+    keys = [key for key, label in options]
+
+    if choice in keys:
+        # 커서를 박스 맨 위로 올린 뒤 같은 자리에 다시 그린다
+        print(f"\033[{len(options) + 3}F", end="")
+        draw(choice)
+        print("\033[2K" + prompt + choice)
+
+        # 바로 다음 화면으로 넘어가는 메뉴는 노란색을 잠깐 보여준다
+        if pause:
+            time.sleep(0.4)
+
+    return choice
 
 
 def mode_setting():
@@ -82,15 +152,21 @@ def mode_setting():
     global current_mode
     global config
 
+    mode_items = ["운동", "다이어트", "표준 (성별 · 나이대)"]
+
     clear_screen()
     print()
-    print("┌ 모드 설정 ────────────────┐")
-    print("│  1. 운동                  │")
-    print("│  2. 다이어트              │")
-    print("│  3. 표준 (성별 · 나이대)  │")
-    print("└───────────────────────────┘")
+    print_menu_box("모드 설정", mode_items)
 
     choice = input("선택: ").strip()
+
+    if choice not in ("1", "2", "3"):
+        print()
+        print("[오류] 1~3 중에서 선택해주세요.")
+        input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
+        return
+
+    history = [("모드 설정", mode_items, int(choice))]
 
     if choice == "1":
         current_mode = "운동"
@@ -98,68 +174,60 @@ def mode_setting():
     elif choice == "2":
         current_mode = "다이어트"
 
-    elif choice == "3":
-
+    else:
         # ① 성별 선택
-        print()
-        print("┌ 성별 선택 ────────────────┐")
-        print("│  1. 남                    │")
-        print("│  2. 여                    │")
-        print("└───────────────────────────┘")
+        sex_items = ["남", "여"]
+
+        show_history(history)
+        print_menu_box("성별 선택", sex_items)
 
         sex_choice = input("선택: ").strip()
 
-        if sex_choice == "1":
-            sex = "남"
-        elif sex_choice == "2":
-            sex = "여"
-        else:
+        if sex_choice not in ("1", "2"):
             print()
             print("[오류] 1~2 중에서 선택해주세요.")
             input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
             return
 
+        sex = sex_items[int(sex_choice) - 1]
+        history.append(("성별 선택", sex_items, int(sex_choice)))
+
         # ② 나이대 선택 (config.json의 KDRI 표에 있는 순서대로)
         ages = list(config["kdri"][sex].keys())
+        age_items = [age if age.endswith("이상") else age + "세" for age in ages]
 
-        print()
-        print("┌ 나이대 선택 ──────────────┐")
-        for number, age in enumerate(ages, 1):
-            age_text = age if age.endswith("이상") else age + "세"
-            print("│" + ljust_kr(f"  {number}. {age_text}", 27) + "│")
-        print("└───────────────────────────┘")
+        show_history(history)
+        print_menu_box("나이대 선택", age_items)
 
         age_choice = input("선택: ").strip()
 
-        if not age_choice.isdigit() or not 1 <= int(age_choice) <= len(ages):
+        if not age_choice.isdecimal() or not 1 <= int(age_choice) <= len(ages):
             print()
             print(f"[오류] 1~{len(ages)} 중에서 선택해주세요.")
             input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
             return
 
+        history.append(("나이대 선택", age_items, int(age_choice)))
+
         current_mode = "표준"
         config["lastSex"] = sex
         config["lastAge"] = ages[int(age_choice) - 1]
 
-    else:
-        print()
-        print("[오류] 1~3 중에서 선택해주세요.")
-        input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
-        return
+    # 고른 메뉴를 노란색으로 표시해 다시 보여준다
+    show_history(history)
 
     config["lastMode"] = current_mode
     save_config(config)
 
-    # 설정된 목표량을 바로 보여준다
     targets = get_target_nutrients(config, current_mode)
 
-    print()
     print("[안내] 모드 설정이 완료되었습니다. 메인 화면 상단에 즉시 반영됩니다.")
     print(
         f"       하루 목표: 탄수화물 {targets['carbs']}g / 단백질 {targets['protein']}g / "
         f"지방 {targets['fat']}g / {targets['calories']}kcal"
     )
     input("엔터를 누르면 메인 메뉴로 돌아갑니다...")
+
 
 def meal_save():
     """영양소 기록을 저장한다."""
@@ -288,11 +356,11 @@ def show_meal_records():
     while True:
 
         print()
-        print("  1. 영양 기록 수정")
-        print("  2. 영양 기록 삭제")
-        print("  0. 이전 메뉴로 이동")
 
-        work = input("\n작업 선택: ")
+        work = select_menu(
+            "작업 선택",
+            [("1", "영양 기록 수정"), ("2", "영양 기록 삭제"), ("0", "이전 메뉴로 이동")]
+        )
 
         if work == "1":
             edit_meal(data, file_path)
@@ -322,9 +390,13 @@ def edit_meal(data, file_path):
 
     print()
     print(f"[{selectedId}번 식단 수정 모드] 바꾸실 영양소를 선택하세요.")
-    print(" 1. 탄수화물  2. 단백질  3. 지방  4. 칼로리")
 
-    editTargetNum = input_number("선택: ")
+    target = select_menu(
+        "수정할 영양소",
+        [("1", "탄수화물"), ("2", "단백질"), ("3", "지방"), ("4", "칼로리")]
+    )
+
+    editTargetNum = int(target) if target.isdecimal() else 0
 
     if editTargetNum == 1:
 
@@ -559,7 +631,18 @@ def main():
         currentMenu = 0
         show_main_menu()
 
-        choice = input("선택 (숫자 입력 후 Enter): ")
+        choice = select_menu(
+            "메인 메뉴",
+            [
+                ("1", "모드 설정"),
+                ("2", "영양소 기록 저장"),
+                ("3", "영양 기록 (조회 / 수정 / 삭제)"),
+                ("4", "영양 비교 분석"),
+                ("0", "프로그램 종료"),
+            ],
+            prompt="선택 (숫자 입력 후 Enter): ",
+            pause=True
+        )
 
         if choice == "1":
 
@@ -584,12 +667,11 @@ def main():
             print()
             print("[ 영양 비교 분석 ]")
             print()
-            print(" 분석 단위를 선택해 주세요.")
-            print(" 1. 하루 기준 분석")
-            print(" 2. 일주일(7일) 누적 기준 분석")
-            print(" 0. 메인 메뉴로 돌아가기")
 
-            analysis_choice = input("\n선택: ")
+            analysis_choice = select_menu(
+                "분석 단위",
+                [("1", "하루 기준 분석"), ("2", "일주일(7일) 누적 분석"), ("0", "메인 메뉴로 돌아가기")]
+            )
 
             if analysis_choice == "1":
 
