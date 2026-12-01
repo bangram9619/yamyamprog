@@ -1,5 +1,5 @@
 {
-    "lastMode": "표준",
+    "lastMode": "운동",
     "weight": 75,
     "dataDir": "./data",
     "kcalPerGram": {
@@ -19,8 +19,8 @@
             "fat": 0.7
         }
     },
-    "lastSex": "남",
-    "lastAge": "19-29",
+    "lastSex": "여",
+    "lastAge": "15-18",
     "kdri": {
         "남": {
             "9-11": {
