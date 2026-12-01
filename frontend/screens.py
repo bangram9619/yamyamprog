@@ -38,7 +38,7 @@ def input_number(prompt):
     while True:
         text = input(prompt).strip()
 
-        if text.isdigit():
+        if text.isdecimal():
             return int(text)
 
         print("[오류] 0 이상의 숫자로 입력해주세요.")

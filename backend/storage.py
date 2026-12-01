@@ -57,13 +57,16 @@ def find_date_file(selected_date):
 
 
 def load_meal_data(file_path):
-    """식단 JSON 파일을 읽는다."""
+    """식단 JSON 파일을 읽는다. 파일이 없거나 깨졌으면 빈 기록으로 본다."""
 
     if not os.path.exists(file_path):
         return {}
 
-    with open(file_path, "r", encoding="utf-8") as file:
-        return json.load(file)
+    try:
+        with open(file_path, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except json.JSONDecodeError:
+        return {}
 
 
 def save_meal_data(file_path, data):
